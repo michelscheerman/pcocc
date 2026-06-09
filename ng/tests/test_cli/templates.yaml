@@ -1,0 +1,4 @@
+mytpl:
+  image: /path/to/images/myexample
+  resource-set: default
+  description: 'Test template'

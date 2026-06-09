@@ -1,0 +1,14 @@
+# This configuration file holds system-wide definitions of set of resources
+# which can be used by VM templates
+
+default:
+  networks:
+    - nat-rssh
+  default: True
+
+# ib-cluster:
+#   networks:
+#     - nat-rssh
+#     - ib
+
+

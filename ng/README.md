@@ -24,7 +24,7 @@ Configuration is read from `/etc/pcocc` (override with
 
 ## Status
 
-Implemented so far (milestones M0–M4 of the migration plan):
+Implemented so far (milestones M0–M4 and the first part of M5):
 
 - `errors`, `context` (replaces the legacy `Config` singleton),
   `util.proc` (CommandRunner seam with `FakeRunner` for tests)
@@ -39,7 +39,15 @@ Implemented so far (milestones M0–M4 of the migration plan):
   the store) and the standalone LocalManager (atomic job allocation,
   heartbeats)
 - `net`: cluster-wide IDAllocator (VXLAN keys/pkeys) on KV
-  compare-and-swap, state-compatible with legacy pcocc
+  compare-and-swap, state-compatible with legacy pcocc; sqlite-backed
+  resource Tracker with refcounted rollback; NetDev/VEth/TAP/netns via
+  ip(8) and OVS bridges/flows/VXLAN tunnels via ovs-vsctl/ofctl, all
+  through the runner seam; NAT in a dedicated `pcocc` nftables table;
+  Ethernet address plans, OpenFlow programs and dnsmasq invocations as
+  pure functions golden-pinned to the legacy transcripts. Remaining
+  for M5 part 2: the per-node orchestration (alloc/free_node_resources
+  wiring taps/tunnels/groups/rnat together) and the L3 NAT rewrite
+  flow tables
 - `cluster`: the Cluster/VM model parsed from template definitions
   (`mytpl:3,...`), ranks mapped to hosts through the batch manager
 - `hypervisor`: pure qemu argv builder (golden-tested against the

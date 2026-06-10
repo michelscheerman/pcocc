@@ -1,0 +1,19 @@
+// Trimmed copy of etcd's authpb auth.proto (gogoproto options removed).
+// Field numbers must stay identical to the upstream etcd v3 API.
+syntax = "proto3";
+package authpb;
+
+message UserAddOptions {
+  bool no_password = 1;
+}
+
+message Permission {
+  enum Type {
+    READ = 0;
+    WRITE = 1;
+    READWRITE = 2;
+  }
+  Type permType = 1;
+  bytes key = 2;
+  bytes range_end = 3;
+}

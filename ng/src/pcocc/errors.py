@@ -68,10 +68,38 @@ class ObjectNotFound(PcoccError):
     def __init__(self, name: str, repo: Optional[str] = None,
                  revision: Optional[int] = None):
         rev_msg = f' revision {revision}' if revision is not None else ''
-        super().__init__(f'Object {name}{rev_msg} not found{rev_msg}')
+        repo_msg = (f' in repository {repo}' if repo
+                    else ' in configured repositories')
+        super().__init__(f'Object {name}{rev_msg} not found{repo_msg}')
         self.name = name
         self.repo = repo
         self.revision = revision
+
+
+class BatchError(PcoccError):
+    """Generic error in the batch layer."""
+
+
+class InvalidJobError(BatchError):
+    """The specified job cannot be found or is ambiguous."""
+
+    def __init__(self, error: str):
+        super().__init__('Invalid job: ' + error)
+
+
+class NoJobError(BatchError):
+    """A command requiring a job was run outside of any job."""
+
+    def __init__(self) -> None:
+        super().__init__('this command must be run from inside a job '
+                         'allocation, or a jobid/jobname must be specified')
+
+
+class AllocationError(BatchError):
+    """Failure to allocate batch resources."""
+
+    def __init__(self, error: str):
+        super().__init__('allocation failure: ' + error)
 
 
 class AgentTransportError(PcoccError):

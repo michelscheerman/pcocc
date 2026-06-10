@@ -193,14 +193,136 @@ def ext_bridge_init_flows(plan: NetworkPlan) -> list[Flow]:
 
 
 def int_bridge_classifier_flows(plan: NetworkPlan) -> list[Flow]:
-    """Classifier program of a per-cluster internal bridge (L3 mode)."""
+    """Classifier program of a per-cluster internal bridge.
+
+    ARP requests go to the responder table, packets for the virtual
+    gateway to L3 forwarding, everything else to L2; unanswered ARP
+    falls through to L2 flooding.
+    """
     return [
-        ('dl_type=0x0806', f'goto_table={ARP_TABLE}',
+        ('dl_type=0x0806,arp_op=0x1', f'goto_table={ARP_TABLE}',
          CLASSIFIER_TABLE, 1000),
         (f'dl_dst={plan.int_br_hwaddr}', f'goto_table={L3_FORWARD_TABLE}',
          CLASSIFIER_TABLE, 1000),
         (None, f'goto_table={L2_FORWARD_TABLE}', CLASSIFIER_TABLE, 0),
+        (None, f'resubmit(,{L2_FORWARD_TABLE})', ARP_TABLE, 0),
     ]
+
+
+BROADCAST_MATCH = 'dl_dst=01:00:00:00:00:00/01:00:00:00:00:00'
+
+
+def vm_l2_flows(hwaddr: str, port_id: int, group_id: int) -> list[Flow]:
+    """L2 program for one local VM port.
+
+    Unicast towards the VM's MAC is delivered to its port; broadcasts
+    and unknown unicast from the VM flood its group (everyone else).
+    """
+    return [
+        (f'dl_dst={hwaddr}', f'output:{port_id}',
+         L2_FORWARD_TABLE, 1000),
+        (f'in_port={port_id},{BROADCAST_MATCH}', f'group={group_id}',
+         L2_FORWARD_TABLE, 1000),
+        (f'in_port={port_id}', f'group={group_id}',
+         L2_FORWARD_TABLE, 100),
+    ]
+
+
+def tunnel_l2_flows(tunnel_port_id: int) -> list[Flow]:
+    """Floods remote broadcasts/unknown unicast to the local ports."""
+    return [
+        (f'in_port={tunnel_port_id},{BROADCAST_MATCH}', 'group=1',
+         L2_FORWARD_TABLE, 1000),
+        (f'in_port={tunnel_port_id}', 'group=1',
+         L2_FORWARD_TABLE, 100),
+    ]
+
+
+def gateway_l3_static_flows(plan: NetworkPlan) -> list[Flow]:
+    """Static NAT routing program of the internal bridge (L3 mode).
+
+    Traffic through the virtual gateway is rewritten between the
+    internal (per-cluster) and external (host-visible) address spaces
+    in dedicated rewrite tables, then re-routed at L2. Match/action
+    strings are kept identical to the legacy implementation.
+    """
+    rewrite_dst = L3_FORWARD_TABLE + 2   # external dst -> internal dst
+    rewrite_src = L3_FORWARD_TABLE + 3   # internal src -> external src
+    route = L3_FORWARD_TABLE + 5
+    forward = L3_FORWARD_TABLE + 7
+
+    return [
+        # Rewrite external gateway -> VM to internal gateway -> VM
+        ('dl_type=0x0800, '
+         f'nw_dst={plan.ext_network}/{plan.ext_network_bits},'
+         f'nw_src={plan.ext_gw_ip}',
+         f'mod_nw_src={plan.int_gw_ip}, goto_table={rewrite_dst}',
+         L3_FORWARD_TABLE, 2000),
+        # Rewrite VM -> internal gateway to VM -> external gateway
+        ('dl_type=0x0800, '
+         f'nw_src={plan.int_network}/{plan.int_network_bits},'
+         f'nw_dst={plan.int_gw_ip}',
+         f'mod_nw_dst={plan.ext_gw_ip}, goto_table={rewrite_src}',
+         L3_FORWARD_TABLE, 2000),
+        # Internal -> internal traffic goes straight to L2
+        ('dl_type=0x0800, '
+         f'nw_dst={plan.int_network}/{plan.int_network_bits}, '
+         f'nw_src={plan.int_network}/{plan.int_network_bits}',
+         f'goto_table={L2_FORWARD_TABLE}', L3_FORWARD_TABLE, 1000),
+        # Packets entering the internal net targeting an external ip
+        ('dl_type=0x0800, '
+         f'nw_dst={plan.ext_network}/{plan.ext_network_bits}, ',
+         f'goto_table={rewrite_dst}', L3_FORWARD_TABLE, 1000),
+        # Packets leaving the internal net with an internal source ip
+        ('dl_type=0x0800, '
+         f'nw_src={plan.int_network}/{plan.int_network_bits}',
+         f'goto_table={rewrite_src}', L3_FORWARD_TABLE, 1000),
+        # Drop what cannot be routed
+        (None, 'drop', L3_FORWARD_TABLE, 0),
+        # VM -> external gateway must match the outbound rule even
+        # though the destination is an external IP in the VM range
+        (f'dl_type=0x0800,nw_dst={plan.ext_gw_ip}',
+         f'goto_table={rewrite_src}', rewrite_dst, 1000),
+        # Route from the internal gateway: set its MAC as source
+        ('dl_type=0x0800,',
+         f'mod_dl_src:{plan.int_br_hwaddr},goto_table={forward}',
+         route, 1000),
+        # Unknown IPs are external: forward towards the external bridge
+        ('dl_type=0x0800,',
+         f'mod_dl_dst:{plan.ext_br_hwaddr},goto_table={L2_FORWARD_TABLE}',
+         forward, 0),
+    ]
+
+
+def vm_rewrite_flows(int_ip: str, ext_ip: str) -> list[Flow]:
+    """NAT address rewriting between a VM's internal and external IP."""
+    route = L3_FORWARD_TABLE + 5
+    return [
+        (f'dl_type=0x0800,nw_dst={ext_ip}',
+         f'mod_nw_dst:{int_ip},goto_table={route}',
+         L3_FORWARD_TABLE + 2, 1000),
+        (f'dl_type=0x0800,nw_src={int_ip}',
+         f'mod_nw_src:{ext_ip},goto_table={route}',
+         L3_FORWARD_TABLE + 3, 1000),
+    ]
+
+
+def vm_forwarding_flow(int_ip: str, hwaddr: str) -> Flow:
+    """Gateway-routed delivery: set the VM MAC and hand over to L2."""
+    return (f'dl_type=0x0800,nw_dst={int_ip}',
+            f'mod_dl_dst:{hwaddr},goto_table={L2_FORWARD_TABLE}',
+            L3_FORWARD_TABLE + 7, 1000)
+
+
+def ext_forwarding_flow(ext_ip: str, ext_port: int) -> Flow:
+    """External bridge: steer a VM external IP to the cluster veth."""
+    return (f'dl_type=0x0800,nw_dst={ext_ip}', f'output:{ext_port}',
+            L3_FORWARD_TABLE, 1000)
+
+
+def vm_ext_ip(plan: NetworkPlan, nat_id: int) -> str:
+    """External IP corresponding to an allocated NAT id."""
+    return get_ip_on_network(plan.ext_network, nat_id + 1)
 
 
 def l2_unicast_flow(hwaddr: str, port_id: int) -> Flow:

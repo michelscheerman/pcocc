@@ -162,3 +162,93 @@ def test_dhcp_and_dns_entries(plan):
         '10.251.0.1 vm0 vm0',
         '10.251.0.2 vm1 vm1',
     ]
+
+def test_int_bridge_classifier_golden(plan):
+    from pcocc.net.ethernet import int_bridge_classifier_flows
+
+    rendered = [format_flow(*flow)
+                for flow in int_bridge_classifier_flows(plan)]
+    assert rendered == [
+        'priority=1000,dl_type=0x0806,arp_op=0x1,actions=goto_table=50',
+        'priority=1000,dl_dst=52:54:00:ff:ff:fe,actions=goto_table=20',
+        'priority=0,actions=goto_table=30',
+        'table=50,priority=0,actions=resubmit(,30)',
+    ]
+
+
+def test_vm_and_tunnel_l2_flows():
+    from pcocc.net.ethernet import tunnel_l2_flows, vm_l2_flows
+
+    rendered = [format_flow(*flow)
+                for flow in vm_l2_flows('52:54:00:00:00:00', 3, 100)]
+    assert rendered == [
+        'table=30,priority=1000,dl_dst=52:54:00:00:00:00,actions=output:3',
+        'table=30,priority=1000,in_port=3,'
+        'dl_dst=01:00:00:00:00:00/01:00:00:00:00:00,actions=group=100',
+        'table=30,priority=100,in_port=3,actions=group=100',
+    ]
+
+    rendered = [format_flow(*flow) for flow in tunnel_l2_flows(7)]
+    assert rendered == [
+        'table=30,priority=1000,in_port=7,'
+        'dl_dst=01:00:00:00:00:00/01:00:00:00:00:00,actions=group=1',
+        'table=30,priority=100,in_port=7,actions=group=1',
+    ]
+
+
+def test_gateway_l3_static_flows_golden(plan):
+    from pcocc.net.ethernet import gateway_l3_static_flows
+
+    rendered = [format_flow(*flow)
+                for flow in gateway_l3_static_flows(plan)]
+    assert rendered == [
+        'table=20,priority=2000,dl_type=0x0800, '
+        'nw_dst=10.250.0.0/16,nw_src=10.250.255.254,'
+        'actions=mod_nw_src=10.251.255.254, goto_table=22',
+        'table=20,priority=2000,dl_type=0x0800, '
+        'nw_src=10.251.0.0/16,nw_dst=10.251.255.254,'
+        'actions=mod_nw_dst=10.250.255.254, goto_table=23',
+        'table=20,priority=1000,dl_type=0x0800, '
+        'nw_dst=10.251.0.0/16, nw_src=10.251.0.0/16,'
+        'actions=goto_table=30',
+        'table=20,priority=1000,dl_type=0x0800, nw_dst=10.250.0.0/16, ,'
+        'actions=goto_table=22',
+        'table=20,priority=1000,dl_type=0x0800, nw_src=10.251.0.0/16,'
+        'actions=goto_table=23',
+        'table=20,priority=0,actions=drop',
+        'table=22,priority=1000,dl_type=0x0800,nw_dst=10.250.255.254,'
+        'actions=goto_table=23',
+        'table=25,priority=1000,dl_type=0x0800,,'
+        'actions=mod_dl_src:52:54:00:ff:ff:fe,goto_table=27',
+        'table=27,priority=0,dl_type=0x0800,,'
+        'actions=mod_dl_dst:52:54:00:ff:ff:ff,goto_table=30',
+    ]
+
+
+def test_vm_nat_flows(plan):
+    from pcocc.net.ethernet import (
+        ext_forwarding_flow,
+        vm_ext_ip,
+        vm_forwarding_flow,
+        vm_rewrite_flows,
+    )
+
+    assert vm_ext_ip(plan, 0) == '10.250.0.1'
+
+    rendered = [format_flow(*flow)
+                for flow in vm_rewrite_flows('10.251.0.1', '10.250.0.1')]
+    assert rendered == [
+        'table=22,priority=1000,dl_type=0x0800,nw_dst=10.250.0.1,'
+        'actions=mod_nw_dst:10.251.0.1,goto_table=25',
+        'table=23,priority=1000,dl_type=0x0800,nw_src=10.251.0.1,'
+        'actions=mod_nw_src:10.250.0.1,goto_table=25',
+    ]
+
+    assert format_flow(*vm_forwarding_flow('10.251.0.1',
+                                           '52:54:00:00:00:00')) == \
+        'table=27,priority=1000,dl_type=0x0800,nw_dst=10.251.0.1,' \
+        'actions=mod_dl_dst:52:54:00:00:00:00,goto_table=30'
+
+    assert format_flow(*ext_forwarding_flow('10.250.0.1', 4)) == \
+        'table=20,priority=1000,dl_type=0x0800,nw_dst=10.250.0.1,' \
+        'actions=output:4'

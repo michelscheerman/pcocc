@@ -13,6 +13,7 @@ python -m grpc_tools.protoc \
     --mypy_grpc_out=src \
     protos/pcocc/kvstore/proto/kv.proto \
     protos/pcocc/kvstore/proto/auth.proto \
-    protos/pcocc/kvstore/proto/rpc.proto
+    protos/pcocc/kvstore/proto/rpc.proto \
+    protos/pcocc/agent/proto/agent.proto
 
 echo "Generation succeeded"

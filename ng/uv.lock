@@ -936,6 +936,8 @@ version = "0.7.0a0"
 source = { editable = "." }
 dependencies = [
     { name = "click" },
+    { name = "cryptography", version = "47.0.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version <= '3.9'" },
+    { name = "cryptography", version = "48.0.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version > '3.9'" },
     { name = "grpcio", version = "1.80.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.10'" },
     { name = "grpcio", version = "1.81.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.10'" },
     { name = "protobuf" },
@@ -947,8 +949,6 @@ dependencies = [
 
 [package.optional-dependencies]
 full = [
-    { name = "cryptography", version = "47.0.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version <= '3.9'" },
-    { name = "cryptography", version = "48.0.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version > '3.9'" },
     { name = "pyroute2" },
 ]
 
@@ -972,7 +972,7 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "click", specifier = ">=8.1,<8.2" },
-    { name = "cryptography", marker = "extra == 'full'", specifier = ">=42" },
+    { name = "cryptography", specifier = ">=47.0.0" },
     { name = "grpcio", specifier = ">=1.80.0" },
     { name = "protobuf", specifier = ">=6.33.6" },
     { name = "pydantic", specifier = ">=2.7" },

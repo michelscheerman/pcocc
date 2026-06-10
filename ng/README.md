@@ -24,7 +24,7 @@ Configuration is read from `/etc/pcocc` (override with
 
 ## Status
 
-Implemented so far (milestones M0–M5):
+Implemented so far (milestones M0–M5 and the core of M7):
 
 - `errors`, `context` (replaces the legacy `Config` singleton),
   `util.proc` (CommandRunner seam with `FakeRunner` for tests)
@@ -66,6 +66,16 @@ Implemented so far (milestones M0–M5):
 - `images`: content-addressed object store (byte-compatible with legacy
   repositories), image manager (import/export/copy/resize/revisions/GC)
   with qemu-img behind the runner seam
+- `agent`: the frozen `agent.proto` (wire-compatible with the legacy
+  Go guest agent) generated alongside the etcd protos; per-user CA and
+  per-host mTLS certificates on the `cryptography` package (legacy
+  YAML serialization preserved, SANs added for modern TLS stacks); the
+  TBON tree overlay (`agent/tbon.py`): grpc.aio TreeNode servers with
+  subtree routing and a TreeClient, endpoints published through the
+  store; and the virtio-serial transport (`agent/transport.py`):
+  newline-delimited base64 AgentMessage framing with tag-correlated
+  request/reply. The multicast streaming RPC (route_stream) and the
+  full command surface (exec/attach/IO) are the remaining M7 work
 - `cli`: `pcocc-ng template list/show`, `pcocc-ng image
   list/show/repo list` (read-only subset)
 

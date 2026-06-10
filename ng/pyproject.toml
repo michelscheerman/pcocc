@@ -6,6 +6,7 @@ license = { text = "GPL-3.0-or-later" }
 requires-python = ">=3.9"
 dependencies = [
     "click>=8.1,<8.2",
+    "cryptography>=47.0.0",
     "grpcio>=1.80.0",
     "protobuf>=6.33.6",
     "pydantic>=2.7",
@@ -16,7 +17,6 @@ dependencies = [
 
 [project.optional-dependencies]
 full = [
-    "cryptography>=42",
     "pyroute2>=0.7.12",
 ]
 
@@ -50,7 +50,7 @@ testpaths = ["tests"]
 target-version = "py39"
 line-length = 100
 src = ["src", "tests"]
-extend-exclude = ["src/pcocc/kvstore/proto"]
+extend-exclude = ["src/pcocc/kvstore/proto", "src/pcocc/agent/proto"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "UP", "B", "C4", "RUF"]
@@ -70,7 +70,7 @@ warn_unused_ignores = true
 warn_redundant_casts = true
 
 [[tool.mypy.overrides]]
-module = "pcocc.kvstore.proto.*"
+module = ["pcocc.kvstore.proto.*", "pcocc.agent.proto.*"]
 ignore_errors = true
 
 [[tool.mypy.overrides]]

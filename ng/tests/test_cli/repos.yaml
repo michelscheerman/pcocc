@@ -1,0 +1,3 @@
+repos:
+  - name: user
+    path: "%{env:PCOCC_TEST_REPO_DIR}/images"

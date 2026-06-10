@@ -10,6 +10,7 @@ dependencies = [
     "protobuf>=6.33.6",
     "pydantic>=2.7",
     "PyYAML>=6",
+    "qemu-qmp>=0.0.6",
     "rich>=13",
 ]
 

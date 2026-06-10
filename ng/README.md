@@ -24,7 +24,7 @@ Configuration is read from `/etc/pcocc` (override with
 
 ## Status
 
-Implemented so far (milestones M0–M3 of the migration plan):
+Implemented so far (milestones M0–M4 of the migration plan):
 
 - `errors`, `context` (replaces the legacy `Config` singleton),
   `util.proc` (CommandRunner seam with `FakeRunner` for tests)
@@ -40,6 +40,15 @@ Implemented so far (milestones M0–M3 of the migration plan):
   heartbeats)
 - `net`: cluster-wide IDAllocator (VXLAN keys/pkeys) on KV
   compare-and-swap, state-compatible with legacy pcocc
+- `cluster`: the Cluster/VM model parsed from template definitions
+  (`mytpl:3,...`), ranks mapped to hosts through the batch manager
+- `hypervisor`: pure qemu argv builder (golden-tested against the
+  legacy flag spelling/ordering), QMP client on `qemu.qmp`
+  (stop/cont/migrate/drive-backup/dump/HMP), VM state machine
+  published to the key/value store, checkpoint/restore and disk-save
+  flows (lzop migration streams, drive-backup polling, fsfreeze hook),
+  hwloc topology + NUMA vcpu binding behind a fakeable provider, and
+  the qemu launch path (CoW snapshot disks, cloud-init seed ISO)
 - `config`: Pydantic models and loaders for `networks.yaml`,
   `resources.yaml`, `templates.yaml` (inheritance, placeholders),
   `repos.yaml`, `batch.yaml`
@@ -49,8 +58,10 @@ Implemented so far (milestones M0–M3 of the migration plan):
 - `cli`: `pcocc-ng template list/show`, `pcocc-ng image
   list/show/repo list` (read-only subset)
 
-Not yet validated against a real etcd server or Slurm cluster — the
-etcd3 client is exercised by an in-process fake etcd gRPC servicer, and
-the Slurm manager by canned squeue/scontrol transcripts. Real-cluster
-validation (auth/munge, watch compaction, salloc/sbatch interactivity)
-is flagged for a staging environment.
+Not yet validated against a real etcd server, Slurm cluster or
+qemu/KVM host — the etcd3 client is exercised by an in-process fake
+etcd gRPC servicer, the Slurm manager by canned squeue/scontrol
+transcripts, and the hypervisor by an in-process fake QMP server plus
+golden argv tests. Real-cluster validation (auth/munge, watch
+compaction, salloc/sbatch interactivity, actually booting a KVM guest
+and checkpointing it) is flagged for a staging environment.

@@ -941,6 +941,7 @@ dependencies = [
     { name = "protobuf" },
     { name = "pydantic" },
     { name = "pyyaml" },
+    { name = "qemu-qmp" },
     { name = "rich" },
 ]
 
@@ -977,6 +978,7 @@ requires-dist = [
     { name = "pydantic", specifier = ">=2.7" },
     { name = "pyroute2", marker = "extra == 'full'", specifier = ">=0.7.12" },
     { name = "pyyaml", specifier = ">=6" },
+    { name = "qemu-qmp", specifier = ">=0.0.6" },
     { name = "rich", specifier = ">=13" },
 ]
 provides-extras = ["full"]
@@ -1375,6 +1377,15 @@ wheels = [
     { url = "https://files.pythonhosted.org/packages/dd/62/71c27c94f457cf4418ef8ccc71735324c549f7e3ea9d34aba50874563561/pyyaml-6.0.3-cp39-cp39-musllinux_1_2_x86_64.whl", hash = "sha256:27c0abcb4a5dac13684a37f76e701e054692a9b2d3064b70f5e4eb54810553d7", size = 755677, upload-time = "2025-09-25T21:33:09.876Z" },
     { url = "https://files.pythonhosted.org/packages/29/3d/6f5e0d58bd924fb0d06c3a6bad00effbdae2de5adb5cda5648006ffbd8d3/pyyaml-6.0.3-cp39-cp39-win32.whl", hash = "sha256:1ebe39cb5fc479422b83de611d14e2c0d3bb2a18bbcb01f229ab3cfbd8fee7a0", size = 142592, upload-time = "2025-09-25T21:33:10.983Z" },
     { url = "https://files.pythonhosted.org/packages/f0/0c/25113e0b5e103d7f1490c0e947e303fe4a696c10b501dea7a9f49d4e876c/pyyaml-6.0.3-cp39-cp39-win_amd64.whl", hash = "sha256:2e71d11abed7344e42a8849600193d15b6def118602c4c176f748e4583246007", size = 158777, upload-time = "2025-09-25T21:33:15.55Z" },
+]
+
+[[package]]
+name = "qemu-qmp"
+version = "0.0.6"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/ea/20/f3fa6bfbcd570a09d5ec65a5398be9251d2bf07398874d2a2c97a05cbdeb/qemu_qmp-0.0.6.tar.gz", hash = "sha256:a3c25d871fab549122b2340810de1f99481002c942a2132476b062aacdbf6e92", size = 81799, upload-time = "2026-03-31T16:50:35.77Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/47/8e/0d41329b82879ee1d4b522566c6d06368119650f8143168f3c3edf2a8afe/qemu_qmp-0.0.6-py3-none-any.whl", hash = "sha256:5d7c5af0e9de427696e3bf72e333965c3a697929f77f6b7ddc30c989fc7b539b", size = 72379, upload-time = "2026-03-31T16:50:34.454Z" },
 ]
 
 [[package]]

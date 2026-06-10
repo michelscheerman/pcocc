@@ -72,7 +72,9 @@ Implemented so far (milestones M0–M5 and the core of M7):
   YAML serialization preserved, SANs added for modern TLS stacks); the
   TBON tree overlay (`agent/tbon.py`): grpc.aio TreeNode servers with
   subtree routing and a TreeClient, endpoints published through the
-  store; and the virtio-serial transport (`agent/transport.py`):
+  store; and the typed command surface (`agent/client.py`: liveness,
+  exec/kill/listexec, guest file ops, checkpoint/save/dump/monitor)
+  and the virtio-serial transport (`agent/transport.py`):
   newline-delimited base64 AgentMessage framing with tag-correlated
   request/reply. The multicast streaming RPC (route_stream) and the
   full command surface (exec/attach/IO) are the remaining M7 work

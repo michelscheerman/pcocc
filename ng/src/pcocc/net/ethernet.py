@@ -375,10 +375,11 @@ def build_dnsmasq_argv(plan: NetworkPlan, netns_name: str, pid_file: str,
     return argv
 
 
-def dhcp_host_entries(plan: NetworkPlan,
-                      vm_attrs: dict[int, dict]) -> list[str]:
-    """Static DHCP assignments (MAC,IP) for the VMs of a cluster."""
-    return [f'{attrs["mac_addr"]},{attrs["int_ip"]}'
+def dhcp_host_entries(plan: NetworkPlan, vm_attrs: dict[int, dict],
+                      domain_name: Optional[str] = None) -> list[str]:
+    """Static DHCP host entries (legacy format: mac,ip,name,infinite)."""
+    suffix = f'.{domain_name}' if domain_name else ''
+    return [f'{attrs["mac_addr"]},{attrs["int_ip"]},vm{rank}{suffix},infinite'
             for rank, attrs in sorted(vm_attrs.items()) if rank >= 0]
 
 
@@ -386,5 +387,5 @@ def dns_host_entries(plan: NetworkPlan, vm_attrs: dict[int, dict],
                      domain_name: Optional[str] = None) -> list[str]:
     """hosts(5) entries resolving vmN names to their addresses."""
     suffix = f'.{domain_name}' if domain_name else ''
-    return [f'{attrs["int_ip"]} vm{rank}{suffix} vm{rank}'
+    return [f'{attrs["int_ip"]} vm{rank}{suffix}'
             for rank, attrs in sorted(vm_attrs.items()) if rank >= 0]

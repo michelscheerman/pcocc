@@ -150,17 +150,18 @@ def test_dnsmasq_argv_golden(plan):
 def test_dhcp_and_dns_entries(plan):
     attrs = plan.vm_attrs([0, 1])
 
-    assert dhcp_host_entries(plan, attrs) == [
-        '52:54:00:00:00:00,10.251.0.1',
-        '52:54:00:00:00:01,10.251.0.2',
+    # Legacy dnsmasq file formats
+    assert dhcp_host_entries(plan, attrs, 'dom.example') == [
+        '52:54:00:00:00:00,10.251.0.1,vm0.dom.example,infinite',
+        '52:54:00:00:00:01,10.251.0.2,vm1.dom.example,infinite',
     ]
     assert dns_host_entries(plan, attrs, 'dom.example') == [
-        '10.251.0.1 vm0.dom.example vm0',
-        '10.251.0.2 vm1.dom.example vm1',
+        '10.251.0.1 vm0.dom.example',
+        '10.251.0.2 vm1.dom.example',
     ]
     assert dns_host_entries(plan, attrs) == [
-        '10.251.0.1 vm0 vm0',
-        '10.251.0.2 vm1 vm1',
+        '10.251.0.1 vm0',
+        '10.251.0.2 vm1',
     ]
 
 def test_int_bridge_classifier_golden(plan):

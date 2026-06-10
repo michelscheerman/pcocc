@@ -24,7 +24,7 @@ Configuration is read from `/etc/pcocc` (override with
 
 ## Status
 
-Implemented so far (milestones M0–M4 and the first part of M5):
+Implemented so far (milestones M0–M5):
 
 - `errors`, `context` (replaces the legacy `Config` singleton),
   `util.proc` (CommandRunner seam with `FakeRunner` for tests)
@@ -43,11 +43,14 @@ Implemented so far (milestones M0–M4 and the first part of M5):
   resource Tracker with refcounted rollback; NetDev/VEth/TAP/netns via
   ip(8) and OVS bridges/flows/VXLAN tunnels via ovs-vsctl/ofctl, all
   through the runner seam; NAT in a dedicated `pcocc` nftables table;
-  Ethernet address plans, OpenFlow programs and dnsmasq invocations as
-  pure functions golden-pinned to the legacy transcripts. Remaining
-  for M5 part 2: the per-node orchestration (alloc/free_node_resources
-  wiring taps/tunnels/groups/rnat together) and the L3 NAT rewrite
-  flow tables
+  Ethernet address plans, OpenFlow programs (incl. the L3 NAT rewrite
+  tables) and dnsmasq invocations as pure functions golden-pinned to
+  the legacy transcripts; and the node orchestration
+  (`net/worker.py`): init/cleanup of the shared external bridge and
+  alloc/free/load of per-cluster resources — internal bridge, taps,
+  VXLAN tunnels, flood groups, master netns + dnsmasq, reverse NAT —
+  with state published through the key/value store and full rollback
+  via the tracker
 - `cluster`: the Cluster/VM model parsed from template definitions
   (`mytpl:3,...`), ranks mapped to hosts through the batch manager
 - `hypervisor`: pure qemu argv builder (golden-tested against the

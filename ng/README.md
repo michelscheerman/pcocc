@@ -76,8 +76,8 @@ Implemented so far (milestones M0–M5 and the core of M7):
   exec/kill/listexec, guest file ops, checkpoint/save/dump/monitor)
   and the virtio-serial transport (`agent/transport.py`):
   newline-delimited base64 AgentMessage framing with tag-correlated
-  request/reply. The multicast streaming RPC (route_stream) and the
-  full command surface (exec/attach/IO) are the remaining M7 work
+  request/reply. The multicast streaming RPC (route_stream) and
+  interactive exec I/O attach are the remaining M7 work
 - `cli`: `pcocc-ng template list/show`, `pcocc-ng image
   list/show/repo list` (read-only subset)
 
